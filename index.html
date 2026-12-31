@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>С Новым 2027 Годом!</title>
+    <meta name="claude:search" content="Новогодняя анимация с пиксельной ёлкой из точек, северным сиянием и салютом, а затем пиксельные окна с доводами за подписку Claude Pro. Окна всплывают сами каждые 8 секунд, есть кнопки и стрелки. Интерактивная открытка-презентация.">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #02040a;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        /* Full-viewport container for mobile & desktop */
+        .scene {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: linear-gradient(180deg, #020512 0%, #050c20 42%, #071326 78%, #040914 100%);
+            overflow: hidden;
+        }
+
+        #canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+        }
+
+        /* Festive greeting overlay positioned cleanly near bottom-center */
+        .greeting-overlay {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: max(11%, env(safe-area-inset-bottom, 24px) + 52px);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 20px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(38px) scale(0.92);
+            transition:
+                opacity 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.15s cubic-bezier(0.18, 1.22, 0.36, 1);
+            will-change: transform, opacity;
+        }
+
+        .greeting-overlay.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .greeting-title {
+            font-size: clamp(1.55rem, 6.8vw, 3.1rem);
+            font-weight: 800;
+            line-height: 1.14;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #fffbeb;
+            padding: 10px 22px;
+            border-radius: 22px;
+            background: radial-gradient(ellipse at center, rgba(2, 6, 18, 0.58) 0%, rgba(2, 6, 18, 0.18) 65%, rgba(0, 0, 0, 0) 100%);
+            text-shadow:
+                0 4px 18px rgba(0, 0, 0, 0.9),
+                0 0 14px rgba(253, 224, 71, 0.85),
+                0 0 32px rgba(245, 158, 11, 0.65),
+                0 0 60px rgba(45, 212, 191, 0.35);
+            animation: goldenPulse 3.2s ease-in-out infinite;
+        }
+
+        .greeting-subtitle {
+            margin-top: 6px;
+            font-size: clamp(0.9rem, 3.6vw, 1.2rem);
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            color: rgba(254, 243, 199, 0.94);
+            text-shadow:
+                0 2px 12px rgba(0, 0, 0, 0.95),
+                0 0 14px rgba(251, 191, 36, 0.45);
+        }
+
+        @keyframes goldenPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.12); }
+        }
+
+        /* Subtle tap hint at the bottom */
+        .tap-hint {
+            position: fixed;
+            left: 50%;
+            bottom: max(18px, env(safe-area-inset-bottom, 12px) + 6px);
+            transform: translateX(-50%);
+            z-index: 12;
+            font-size: clamp(0.72rem, 2.8vw, 0.82rem);
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            color: rgba(226, 232, 240, 0.68);
+            white-space: nowrap;
+            pointer-events: none;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+
+        .tap-hint.visible {
+            opacity: 1;
+        }
+
+        /* Translucent glassmorphism Replay button */
+        .replay-btn {
+            position: fixed;
+            right: max(16px, env(safe-area-inset-right, 12px) + 4px);
+            bottom: max(14px, env(safe-area-inset-bottom, 10px) + 4px);
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border-radius: 9999px;
+            border: 1px solid rgba(253, 230, 138, 0.32);
+            background: rgba(15, 23, 42, 0.42);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: rgba(254, 249, 195, 0.92);
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease, opacity 0.5s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .replay-btn.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .replay-btn:hover,
+        .replay-btn:active {
+            background: rgba(251, 191, 36, 0.22);
+            border-color: rgba(253, 230, 138, 0.72);
+            color: #ffffff;
+            transform: scale(0.96);
+        }
+
+        /* ===== окна с доказательствами ===== */
+        .px { font-family: "Courier New", ui-monospace, monospace; font-weight: 700; cursor: pointer; border: 0; padding: 12px 16px;
+              background: #070c1a; color: #4dffa6; box-shadow: 0 -3px 0 #4dffa6, 0 3px 0 #4dffa6, -3px 0 0 #4dffa6, 3px 0 0 #4dffa6; }
+        .px:hover { background: #4dffa6; color: #070c1a; }
+        #openBtn { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px) + 10px); transform: translateX(-50%); z-index: 25; white-space: nowrap; display: none; }
+        #fullBtn { position: fixed; top: max(12px, env(safe-area-inset-top, 0px)); right: 12px; z-index: 40; padding: 8px 10px; }
+        .tap-hint { bottom: auto; top: max(62px, env(safe-area-inset-top, 0px) + 50px); }
+        .replay-btn { right: auto; left: 12px; bottom: auto; top: max(12px, env(safe-area-inset-top, 0px)); }
+        #wins { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+        .win { position: absolute; width: min(500px, calc(100vw - 32px)); max-height: calc(100% - 140px); display: flex; flex-direction: column; pointer-events: auto;
+               background: #0a1022; font-family: "Courier New", ui-monospace, monospace; box-shadow: 0 -4px 0 var(--c), 0 4px 0 var(--c), -4px 0 0 var(--c), 4px 0 0 var(--c), 12px 12px 0 4px #0008;
+               animation: pop .4s steps(6) both; }
+        .win.back { filter: brightness(.35); pointer-events: none; }
+        @keyframes pop { from { transform: scale(.1); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } to { transform: scale(1); } }
+        .bar { display: flex; justify-content: space-between; align-items: center; background: var(--c); color: #05070d; padding: 6px 10px; font-size: 13px; font-weight: 700; }
+        .bar button { border: 0; background: #05070d; color: var(--c); width: 26px; height: 26px; cursor: pointer; font-weight: 700; }
+        .body { padding: 20px; overflow: auto; touch-action: pan-y; font-size: clamp(15px, 4vw, 18px); line-height: 1.5; background-image: radial-gradient(#ffffff14 1px, transparent 1.5px); background-size: 8px 8px; }
+        .body h2 { color: var(--c); font-size: 1.3em; margin-bottom: 12px; text-transform: uppercase; }
+        .body ul { list-style: none; }
+        .body li::before { content: "▪ "; color: var(--c); }
+        .body li { margin-bottom: 6px; }
+        .verdict { display: flex; gap: 22px; justify-content: center; margin-top: 62px; }
+        #no { position: relative; transition: transform .12s; touch-action: none; }
+        #nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(62px, env(safe-area-inset-bottom, 0px) + 58px); z-index: 35; display: none; align-items: center; gap: 18px; font-family: "Courier New", monospace; }
+    </style>
+</head>
+<body>
+    <main class="scene" aria-label="Новогодняя анимация 2027 с северным сиянием, 3D-ёлкой и салютом">
+        <canvas id="canvas"></canvas>
+
+        <!-- Greeting overlay -->
+        <div id="greeting" class="greeting-overlay">
+            <h1 class="greeting-title">С НОВЫМ 2027 ГОДОМ!</h1>
+            <p class="greeting-subtitle">Я не поеду в Канаду)</p>
+        </div>
+
+        <!-- Subtle bottom hint -->
+        <div id="tapHint" class="tap-hint">Нажми на экран для салюта</div>
+
+        <!-- Glassmorphism Replay button -->
+        <button id="replayBtn" class="replay-btn" type="button" aria-label="Повторить анимацию">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+            Повторить
+        </button>
+        <button id="fullBtn" class="px" type="button" aria-label="На весь экран">⛶</button>
+        <div id="wins" aria-live="polite"></div>
+        <div id="nav"><button id="prev" class="px" type="button" aria-label="Назад">◀</button><span id="num"></span><button id="next" class="px" type="button" aria-label="Дальше">▶</button></div>
+    </main>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const greeting = document.getElementById('greeting');
+            const tapHint = document.getElementById('tapHint');
+            const replayBtn = document.getElementById('replayBtn');
+
+            let width = 0;
+            let height = 0;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            // Scene timeline constants (ms)
+            const ASSEMBLE_DURATION = 2500;
+            const FIREWORKS_START = 2200;
+            const TEXT_SHOW = 2600;
+            const HINT_SHOW = 3400;
+            const HINT_HIDE = 8600;
+            const REPLAY_SHOW = 3200;
+
+            let startTime = 0;
+            let rotationAngle = 0;
+            let nextAutoFirework = 0;
+            let textShown = false;
+            let hintShown = false;
+            let hintDismissed = false;
+            let replayShown = false;
+            let rafId = null;
+            let treeShift = 0.5;
+
+            // Scene object pools
+            let stars = [];
+            let snow = [];
+            let treePoints = [];
+            let garlandPoints = [];
+            let starPoints = [];
+            let rockets = [];
+            let sparks = [];
+
+            const TREE_PALETTE = [
+                { r: 253, g: 224, b: 71 },  // Golden
+                { r: 16,  g: 185, b: 129 }, // Emerald
+                { r: 45,  g: 212, b: 191 }, // Cyan / Teal
+                { r: 244, g: 63,  b: 94 },  // Warm Ruby
+                { r: 255, g: 247, b: 220 }  // Warm White
+            ];
+
+            const FIREWORK_PALETTES = [
+                ['#fde047', '#f59e0b', '#fffbeb'], // Gold
+                ['#2dd4bf', '#34d399', '#ccfbf1'], // Emerald / Teal
+                ['#fb7185', '#f43f5e', '#ffe4e6'], // Ruby / Rose
+                ['#c084fc', '#818cf8', '#f3e8ff'], // Soft Violet
+                ['#38bdf8', '#7dd3fc', '#f0f9ff']  // Ice Blue
+            ];
+
+            function rand(min, max) {
+                return min + Math.random() * (max - min);
+            }
+
+            function pick(arr) {
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function buildEnvironment() {
+                stars = [];
+                snow = [];
+
+                // Twinkling stars
+                for (let i = 0; i < 120; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * (height * 0.78),
+                        r: rand(0.5, 1.55),
+                        alpha: rand(0.25, 0.85),
+                        speed: rand(1.2, 3.2),
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                // Parallax snowfall (3 depth layers)
+                for (let i = 0; i < 95; i++) {
+                    const depth = Math.random(); // 0 = far, 1 = close
+                    snow.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        r: 0.7 + depth * 2.1,
+                        vy: 0.35 + depth * 1.05,
+                        vx: rand(-0.22, 0.22) * (0.5 + depth),
+                        alpha: 0.18 + depth * 0.52,
+                        phase: Math.random() * Math.PI * 2,
+                        sway: 0.18 + depth * 0.45
+                    });
+                }
+            }
+
+            const TH = 350;
+            function dot(x, y, z, c, size, kind) {
+                treePoints.push({ x, y, z, c, size, kind, ph: Math.random() * 6.283, born: (1 - (y + TH / 2) / TH) * 0.8 + Math.random() * 0.12 });
+            }
+            function buildTree() {
+                treePoints = [];
+                const greens = ['#0f5c46', '#14805a', '#1fae72', '#45d98e', '#8af0b8'];
+                const TIERS = 11;
+                // ярусы из отдельных пушистых веток, кончики в снегу
+                for (let k = 0; k < TIERS; k++) {
+                    const f = k / (TIERS - 1);              // 0 верх, 1 низ
+                    const y0 = -TH / 2 + 22 + f * (TH - 62);
+                    const len = 24 + f * 122;
+                    const branches = 6 + Math.round(f * 6);
+                    for (let b = 0; b < branches; b++) {
+                        const a = (b / branches) * 6.283 + k * 0.7 + rand(-0.12, 0.12);
+                        const L = len * rand(0.86, 1.08);
+                        const n = Math.round(14 + L * 0.42);
+                        for (let i = 0; i < n; i++) {
+                            const u = Math.pow(Math.random(), 0.75);
+                            const spread = (1 - u) * 9 + Math.sin(u * 3.14) * 12;
+                            const side = rand(-spread, spread);
+                            const y = y0 + u * u * L * 0.34 - Math.pow(u, 6) * 9 + rand(-4, 5);
+                            const snowy = u > 0.9 && Math.random() > 0.45;
+                            dot(Math.cos(a) * u * L - Math.sin(a) * side, y, Math.sin(a) * u * L + Math.cos(a) * side,
+                                snowy ? '#eaf6ff' : greens[Math.min(4, Math.floor(u * 3.4 + Math.random() * 1.6))], rand(2.2, 3.6), 'leaf');
+                        }
+                        if (k > 1 && b % 2 === 0) {          // шар под кончиком ветки
+                            dot(Math.cos(a) * L * 0.86, y0 + L * 0.3 + 6, Math.sin(a) * L * 0.86,
+                                pick(['#ff4d6d', '#ffc933', '#4cc9ff', '#c77dff']), 9, 'ball');
+                        }
+                    }
+                }
+                // ствол и внутренняя хвоя
+                for (let i = 0; i < 260; i++) {
+                    const t = Math.random(), r = t * 34;
+                    dot(rand(-r, r), -TH / 2 + 30 + t * (TH - 80), rand(-r, r), greens[i % 3], 3, 'leaf');
+                }
+                for (let i = 0; i < 150; i++) dot(rand(-14, 14), rand(TH / 2 - 32, TH / 2 + 14), rand(-14, 14), i % 2 ? '#8a5a32' : '#6b4124', 3.4, 'leaf');
+                // гирлянда-спираль
+                for (let i = 0; i < 130; i++) {
+                    const t = i / 129, r = 14 + t * 125, a = t * 6.283 * 5;
+                    dot(Math.cos(a) * r, -TH / 2 + 30 + t * (TH - 60) + Math.sin(i * 0.9) * 4, Math.sin(a) * r, i % 3 ? '#ffe27a' : '#ffffff', 3.2, 'light');
+                }
+                // сугроб
+                for (let i = 0; i < 420; i++) {
+                    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 165;
+                    dot(Math.cos(a) * r, TH / 2 + 24 + rand(-3, 5) - (1 - r / 165) * 8, Math.sin(a) * r, pick(['#dcecff', '#a9c4ea', '#7f9ccc']), 3, 'leaf');
+                }
+                // подарки
+                [[-84, 40, 34, '#ff4d6d'], [-30, 74, 26, '#4cc9ff'], [48, 56, 38, '#c77dff'], [96, -10, 28, '#ffc933'], [-70, -60, 30, '#45d98e']].forEach(([gx, gz, w, c]) => {
+                    const step = w / 6;
+                    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 5; j++) {
+                        dot(gx - w / 2 + i * step, TH / 2 + 20 - j * step, gz, (i === 3 || j === 3) ? '#fff6d5' : c, step * 0.9, 'gift');
+                    }
+                });
+            }
+
+            const STAR = ['.....#.....', '.....#.....', '....###....', '....###....', '###########', '.#########.', '..#######..', '...#####...', '..###.###..', '..##...##..', '.##.....##.'];
+            function drawStar(cx, cy, q, alpha, now) {
+                if (alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = alpha * 0.55;
+                ctx.fillStyle = '#ffe27a';
+                for (let i = 0; i < 8; i++) {                 // вращающиеся лучи
+                    const a = now * 0.0006 + i * 0.785;
+                    for (let d = 8; d < 17; d += 2) ctx.fillRect(cx + Math.cos(a) * d * q, cy + Math.sin(a) * d * q, q * 0.7, q * 0.7);
+                }
+                ctx.globalAlpha = alpha;
+                ctx.shadowColor = '#ffc933';
+                ctx.shadowBlur = 22 + 8 * Math.sin(now * 0.004);
+                STAR.forEach((row, j) => [...row].forEach((ch, i) => {
+                    if (ch !== '#') return;
+                    ctx.fillStyle = (i + j) % 4 ? '#ffd23f' : '#fff3b0';
+                    ctx.fillRect(cx + (i - 5.5) * q, cy + (j - 5.5) * q, q + 0.5, q + 0.5);
+                }));
+                ctx.restore();
+            }
+
+            // Create a firework burst directly at (x, y)
+            function spawnBurst(x, y, palette) {
+                const colors = palette || pick(FIREWORK_PALETTES);
+                const count = Math.floor(rand(42, 68));
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + rand(-0.08, 0.08);
+                    const speed = rand(1.4, 4.6) * (Math.random() > 0.25 ? 1 : 0.6);
+                    sparks.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        color: pick(colors),
+                        alpha: 1,
+                        decay: rand(0.012, 0.022),
+                        size: rand(1.4, 2.6),
+                        trail: [{ x, y }]
+                    });
+                }
+                // Limit total sparks for silky 60fps on mobile
+                if (sparks.length > 420) {
+                    sparks.splice(0, sparks.length - 420);
+                }
+            }
+
+            // Launch an ascending firework rocket toward a target height
+            function launchRocket(targetX, targetY) {
+                const sx = targetX !== undefined ? targetX : rand(width * 0.14, width * 0.86);
+                const tx = sx + rand(-25, 25);
+                const ty = targetY !== undefined ? targetY : rand(height * 0.12, height * 0.42);
+                const palette = pick(FIREWORK_PALETTES);
+                const travel = Math.max(0.45, (height - ty) / (height * 0.85));
+
+                rockets.push({
+                    x: sx,
+                    y: height + 10,
+                    vx: (tx - sx) / (46 * travel),
+                    vy: (ty - (height + 10)) / (46 * travel),
+                    targetY: ty,
+                    palette,
+                    color: palette[0],
+                    trail: []
+                });
+            }
+
+            function drawAurora(now) {
+                const t = now * 0.00028;
+                const ribbons = [
+                    { yBase: height * 0.22, amp: 34, freq: 0.0028, speed: 1.0, h: 120, color: 'rgba(16, 185, 129, 0.14)' }, // Emerald
+                    { yBase: height * 0.27, amp: 28, freq: 0.0036, speed: -0.75, h: 110, color: 'rgba(45, 212, 191, 0.12)' }, // Teal
+                    { yBase: height * 0.18, amp: 40, freq: 0.0022, speed: 0.6, h: 100, color: 'rgba(167, 139, 250, 0.10)' }  // Soft violet
+                ];
+
+                ctx.save();
+                for (let r = 0; r < ribbons.length; r++) {
+                    const rb = ribbons[r];
+                    ctx.beginPath();
+                    ctx.moveTo(0, rb.yBase - rb.h * 0.5);
+                    for (let x = 0; x <= width + 40; x += 40) {
+                        const wave = Math.sin(x * rb.freq + t * rb.speed * 4.5 + r) * rb.amp
+                                   + Math.cos(x * rb.freq * 0.5 - t * 2.2) * (rb.amp * 0.45);
+                        ctx.lineTo(x, rb.yBase + wave - rb.h * 0.45);
+                    }
+                    for (let x = width + 40; x >= 0; x -= 40) {
+                        const wave = Math.sin(x * rb.freq + t * rb.speed * 4.5 + r) * rb.amp
+                                   + Math.cos(x * rb.freq * 0.5 - t * 2.2) * (rb.amp * 0.45);
+                        ctx.lineTo(x, rb.yBase + wave + rb.h * 0.55);
+                    }
+                    ctx.closePath();
+
+                    const grad = ctx.createLinearGradient(0, rb.yBase - rb.h, 0, rb.yBase + rb.h);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)');
+                    grad.addColorStop(0.5, rb.color);
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            function resetSequence() {
+                startTime = performance.now();
+                rotationAngle = 0;
+                nextAutoFirework = startTime + FIREWORKS_START;
+                textShown = false;
+                hintShown = false;
+                hintDismissed = false;
+                replayShown = false;
+                rockets = [];
+                sparks = [];
+
+                greeting.classList.remove('visible');
+                tapHint.classList.remove('visible');
+                replayBtn.classList.remove('visible');
+            }
+
+            function render(now) {
+                const elapsed = now - startTime;
+
+                // Timeline triggers
+                if (!textShown && elapsed >= TEXT_SHOW) {
+                    greeting.classList.add('visible');
+                    textShown = true;
+                }
+                if (!replayShown && elapsed >= REPLAY_SHOW) {
+                    replayBtn.classList.add('visible');
+                    replayShown = true;
+                }
+                if (!hintShown && !hintDismissed && elapsed >= HINT_SHOW) {
+                    tapHint.classList.add('visible');
+                    hintShown = true;
+                }
+                if (hintShown && !hintDismissed && elapsed >= HINT_HIDE) {
+                    tapHint.classList.remove('visible');
+                    hintDismissed = true;
+                }
+
+                // Auto fireworks starting softly at 2.2s
+                if (elapsed >= FIREWORKS_START && now >= nextAutoFirework) {
+                    launchRocket();
+                    nextAutoFirework = now + rand(950, 1900);
+                }
+
+                // Clear canvas with crisp frame (gradient lives on CSS .scene)
+                ctx.clearRect(0, 0, width, height);
+
+                // 1. Aurora Borealis
+                drawAurora(now);
+
+                // 2. Twinkling stars
+                for (let i = 0; i < stars.length; i++) {
+                    const s = stars[i];
+                    const tw = 0.4 + 0.6 * Math.sin(now * 0.002 * s.speed + s.phase);
+                    ctx.fillStyle = `rgba(255, 252, 240, ${(s.alpha * tw).toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. Fireworks rockets & sparks behind/around the tree
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+
+                for (let i = rockets.length - 1; i >= 0; i--) {
+                    const r = rockets[i];
+                    r.trail.push({ x: r.x, y: r.y });
+                    if (r.trail.length > 10) r.trail.shift();
+
+                    r.x += r.vx;
+                    r.y += r.vy;
+
+                    // Rocket trail
+                    for (let j = 0; j < r.trail.length; j++) {
+                        const pt = r.trail[j];
+                        const a = (j + 1) / r.trail.length;
+                        ctx.fillStyle = r.color;
+                        ctx.globalAlpha = a * 0.65;
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, 1.5 * a + 0.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    if (r.y <= r.targetY) {
+                        spawnBurst(r.x, r.y, r.palette);
+                        rockets.splice(i, 1);
+                    }
+                }
+
+                for (let i = sparks.length - 1; i >= 0; i--) {
+                    const p = sparks[i];
+                    p.trail.push({ x: p.x, y: p.y });
+                    if (p.trail.length > 5) p.trail.shift();
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.055; // gentle gravity
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0.01) {
+                        sparks.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = p.size;
+                    ctx.lineCap = 'round';
+                    ctx.globalAlpha = p.alpha * 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(p.trail[0].x, p.trail[0].y);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.alpha;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 4. пиксельная ёлка
+                const progress = Math.min(1, elapsed / ASSEMBLE_DURATION);
+                rotationAngle += progress < 1 ? 0.016 : 0.006;
+                const cosA = Math.cos(rotationAngle);
+                const sinA = Math.sin(rotationAngle);
+                const scale = Math.max(0.6, Math.min(width / 360, (height * 0.53) / 410, 1.45));
+                treeShift += ((document.body.dataset.open && width > 900 ? 0.25 : 0.5) - treeShift) * 0.06;
+                const cx = width * treeShift;
+                const cy = height * 0.40;
+                const fov = 700;
+
+                const drawList = [];
+                for (let i = 0; i < treePoints.length; i++) {
+                    const p = treePoints[i];
+                    const k = Math.min(1, (progress - p.born) * 9);
+                    if (k <= 0) continue;
+                    const rx = p.x * cosA - p.z * sinA;
+                    const rz = p.x * sinA + p.z * cosA;
+                    const proj = fov / (fov + rz);
+                    drawList.push({ p, k, z: rz, proj, x: cx + rx * proj * scale * k, y: cy + (p.y - (1 - k) * 40) * proj * scale });
+                }
+                drawList.sort((a, b) => b.z - a.z);
+                for (const d of drawList) {
+                    const p = d.p;
+                    const size = Math.max(1.5, p.size * d.proj * scale);
+                    let alpha = Math.max(0.35, Math.min(1, 0.72 - d.z / 260));
+                    if (p.kind === 'light') alpha = Math.sin(now * 0.005 + p.ph) > 0 ? 1 : 0.3;
+                    ctx.globalAlpha = alpha * d.k;
+                    ctx.fillStyle = p.c;
+                    if (p.kind === 'light') { ctx.globalAlpha *= 0.25; ctx.fillRect(d.x - size * 1.5, d.y - size * 1.5, size * 3, size * 3); ctx.globalAlpha = alpha * d.k; }
+                    if (p.kind === 'ball') {
+                        const u = size / 4;
+                        ctx.fillRect(d.x - u, d.y - 2 * u, 2 * u, 4 * u);
+                        ctx.fillRect(d.x - 2 * u, d.y - u, 4 * u, 2 * u);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(d.x - u, d.y - u, u, u);
+                    } else {
+                        ctx.fillRect(d.x - size / 2, d.y - size / 2, size, size);
+                    }
+                }
+                ctx.globalAlpha = 1;
+                drawStar(cx, cy - (TH / 2 + 4) * scale, 3.4 * scale, Math.max(0, Math.min(1, (progress - 0.85) / 0.15)), now);
+
+                // 5. Gentle parallax falling snow
+                for (let i = 0; i < snow.length; i++) {
+                    const s = snow[i];
+                    s.y += s.vy;
+                    s.x += s.vx + Math.sin(now * 0.0011 + s.phase) * s.sway;
+                    if (s.y > height + 8) { s.y = -8; s.x = Math.random() * width; }
+                    if (s.x > width + 8) s.x = -8;
+                    if (s.x < -8) s.x = width + 8;
+
+                    ctx.fillStyle = `rgba(241, 245, 249, ${s.alpha.toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                rafId = requestAnimationFrame(render);
+            }
+
+            // Custom firework burst on click/tap anywhere
+            function handleTap(e) {
+                if (e.target.closest('#replayBtn')) return;
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+                spawnBurst(clientX - rect.left, clientY - rect.top);
+
+                if (!hintDismissed) {
+                    tapHint.classList.remove('visible');
+                    hintDismissed = true;
+                }
+            }
+
+            window.addEventListener('resize', () => {
+                resize();
+                buildEnvironment();
+            });
+            canvas.addEventListener('pointerdown', handleTap);
+            replayBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetSequence();
+            });
+
+            document.addEventListener('party', () => {
+                for (let i = 0; i < 6; i++) setTimeout(() => spawnBurst(rand(width * .1, width * .9), rand(height * .1, height * .6)), i * 220);
+            });
+
+            window.onload = function () {
+                resize();
+                buildEnvironment();
+                buildTree();
+                resetSequence();
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = requestAnimationFrame(render);
+            };
+        })();
+    </script>
+<script>
+/* ===== ТЕКСТ ОКОН: меняй здесь ===== */
+const SLIDES = [
+  { file: "дело_2027.txt", color: "#4dffa6", title: "Дело № 2027", html: "<p>Тема: почему мне нужна подписка <b>Claude Pro на год</b>.</p><p>Прошу досмотреть до конца. Всего пара окон.</p>" },
+  { file: "мой_код.html", color: "#6fc3ff", title: "Код пишу сам", html: "<p>В основном я пишу код <b>сам</b>.</p><p>Claude мне помогает: иногда часто, иногда меньше. Это помощник, а не замена.</p>" },
+  { file: "что_даёт.dll", color: "#d59bff", title: "Что даёт Pro", html: "<ul><li>Больше лимиты, чем на бесплатном</li><li>Длинные задачи из многих шагов</li><li>Claude Code: помощник для программирования</li></ul>" },
+  { file: "зачем.dat", color: "#ffd45e", title: "Зачем это мне", html: "<ul><li>Найти ошибку, когда застрял</li><li>Понять, почему код не работает</li><li>Получить совет, как сделать лучше</li></ul>" },
+  { file: "цена.csv", color: "#ff8a5d", title: "Сколько нужно", html: "<p>Подписка на год: <b>$240</b>.</p><ul><li>$200: сама подписка</li><li>$40: запас на налог</li></ul>" },
+  { file: "договор.doc", color: "#4dffa6", title: "Мои обещания", html: "<ul><li>Продолжать писать код самому</li><li>Разбираться в том, что советует Claude</li><li>Показывать, что у меня получилось</li></ul>" },
+  { file: "вердикт.sys", color: "#ff5d73", title: "Ваш вердикт?", html: "<p id='ask'>Одобряете подписку на год?</p><div class='verdict'><button class='px' id='yes' type='button'>ДА</button><button class='px' id='no' type='button'>НЕТ</button></div>" }
+];
+(function () {
+  const $ = id => document.getElementById(id), wins = $('wins');
+  let cur = -1;
+  function place() {
+    [...wins.children].forEach((w, i) => {
+      const step = (i % 4) * 22 - 33, wide = innerWidth > 900;
+      const x = wide ? innerWidth * .69 - w.offsetWidth / 2 + step : (innerWidth - w.offsetWidth) / 2 + step / 6;
+      const y = (innerHeight - w.offsetHeight) / 2 - 30 + step;
+      w.style.left = Math.max(12, Math.min(x, innerWidth - w.offsetWidth - 12)) + 'px';
+      w.style.top = Math.max(56, y) + 'px';
+    });
+  }
+  function go(n) {
+    n = Math.max(-1, Math.min(n, SLIDES.length - 1));
+    while (wins.children.length > n + 1) wins.lastChild.remove();
+    while (wins.children.length < n + 1) {
+      const s = SLIDES[wins.children.length], w = document.createElement('section');
+      w.className = 'win'; w.style.setProperty('--c', s.color);
+      w.innerHTML = `<div class="bar"><span>${s.file}</span><button type="button" aria-label="Закрыть">X</button></div><div class="body"><h2>${s.title}</h2>${s.html}</div>`;
+      w.querySelector('.bar button').onclick = () => go(cur - 1);
+      wins.appendChild(w);
+      const yes = w.querySelector('#yes'), no = w.querySelector('#no');
+      if (yes) {
+        yes.onclick = () => { $('ask').textContent = 'Ура! Решение принято. Спасибо! ★'; no.remove(); document.dispatchEvent(new Event('party')); };
+        // «НЕТ» всегда убегает и не нажимается
+        no.tabIndex = -1;
+        let spot = 0;
+        const run = e => {
+          e.preventDefault(); e.stopPropagation();
+          const box = no.parentElement.getBoundingClientRect();
+          const home = box.left + no.offsetLeft - no.parentElement.offsetLeft;
+          const max = Math.max(0, box.right - home - no.offsetWidth);
+          const spots = [[max, -46], [-(home - box.left), -46], [max, 0], [-(home - box.left), 0]];
+          spot = (spot + 1) % spots.length;
+          no.style.transform = `translate(${spots[spot][0]}px,${spots[spot][1]}px)`;
+        };
+        ['pointerenter', 'pointerdown', 'touchstart', 'click', 'focus'].forEach(t => no.addEventListener(t, run, { passive: false }));
+      }
+    }
+    [...wins.children].forEach((w, i) => { w.classList.toggle('back', i !== n); w.inert = i !== n; });
+    cur = n; place(); plan();
+    document.body.dataset.open = n < 0 ? '' : '1';
+    $('greeting').style.display = n < 0 ? '' : 'none';
+    $('nav').style.display = n < 0 ? 'none' : 'flex';
+    $('num').textContent = `${n + 1} / ${SLIDES.length}`;
+    $('next').style.visibility = n === SLIDES.length - 1 ? 'hidden' : 'visible';
+  }
+  const DELAY = 8000;
+  let timer;
+  function plan() { clearTimeout(timer); if (cur < SLIDES.length - 1) timer = setTimeout(() => go(cur + 1), DELAY); }
+  plan();
+  $('next').onclick = () => go(cur + 1);
+  $('prev').onclick = () => go(cur - 1);
+  $('replayBtn').addEventListener('click', () => go(-1));
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(cur + 1);
+    else if (e.key === 'ArrowLeft') go(cur - 1);
+    else if (e.key === 'Escape') go(-1);
+  });
+  addEventListener('resize', place);
+  $('fullBtn').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
+})();
+</script>
+</body>
+</html>
